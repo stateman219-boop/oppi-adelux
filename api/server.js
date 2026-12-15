@@ -13,7 +13,7 @@ async function ensureSchema() {
 }
 
 const app = express();
-app.use(express.json({ limit: "20kb" }));
+app.use(express.json({ limit: "600kb" }));
 const allowedOrigins = new Set(
   (process.env.FRONTEND_ORIGINS || process.env.FRONTEND_ORIGIN || "https://oppigraphix.com,https://stateman219-boop.github.io")
     .split(",").map(origin => origin.trim()).filter(Boolean)
