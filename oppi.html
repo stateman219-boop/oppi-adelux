@@ -643,6 +643,62 @@ html{scroll-padding-top:120px!important}
 }
 </style>
 
+
+<style id="dec15-no-crop-final-override">
+/* Final image-fit correction: preserve complete artwork in both feature frames. */
+#services .monogram-feature{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+  align-items:center!important;
+  width:100%!important;max-width:none!important;min-width:0!important;
+  margin:0!important;overflow:visible!important;box-sizing:border-box!important;
+}
+#services .monogram-feature-copy{min-width:0!important;width:100%!important;box-sizing:border-box!important}
+#services .monogram-feature-image{
+  display:block!important;position:relative!important;
+  width:100%!important;max-width:none!important;min-width:0!important;
+  height:auto!important;min-height:0!important;aspect-ratio:auto!important;
+  overflow:visible!important;border-radius:0!important;box-sizing:border-box!important;
+}
+#services .monogram-feature-image img{
+  display:block!important;position:static!important;
+  width:100%!important;height:auto!important;max-width:100%!important;
+  object-fit:contain!important;object-position:center!important;
+  border-radius:0!important;
+}
+#work .recent-work-rotator,#work .recent-work-frame{
+  display:block!important;width:100%!important;max-width:none!important;min-width:0!important;
+  height:auto!important;min-height:0!important;max-height:none!important;
+  aspect-ratio:auto!important;overflow:visible!important;box-sizing:border-box!important;
+}
+#work .recent-work-frame{position:relative!important;background:#111!important}
+#work .recent-work-track,#work .recent-work-track .portfolio-image{
+  display:block!important;width:100%!important;height:auto!important;min-width:0!important;
+  max-width:none!important;margin:0!important;padding:0!important;overflow:visible!important;
+  box-sizing:border-box!important;
+}
+#work .recent-work-track .portfolio-image img{
+  display:block!important;position:static!important;width:100%!important;height:auto!important;
+  max-width:100%!important;aspect-ratio:auto!important;
+  object-fit:contain!important;object-position:center!important;
+  border:0!important;border-radius:0!important;
+}
+@media(max-width:760px){
+  #services .monogram-feature{
+    display:flex!important;flex-direction:column!important;
+    width:100%!important;max-width:100%!important;margin:0!important;
+    padding:0!important;gap:18px!important;overflow:visible!important;
+  }
+  #services .monogram-feature-copy{width:100%!important;padding:0 18px!important}
+  #services .monogram-feature-image{width:100%!important;margin:0!important}
+  #services .monogram-feature-image img{width:100%!important;height:auto!important;object-fit:contain!important}
+  #work .recent-work-rotator{width:100%!important;max-width:100%!important;margin:0!important}
+  #work .recent-work-frame{width:100%!important;max-width:100%!important}
+  #work .recent-work-track,#work .recent-work-track .portfolio-image{width:100%!important;height:auto!important}
+  #work .recent-work-track .portfolio-image img{width:100%!important;height:auto!important;object-fit:contain!important}
+  #work .recent-work-overlay-btn{right:12px!important;bottom:12px!important}
+}
+</style>
 </head>
 <body>
 
