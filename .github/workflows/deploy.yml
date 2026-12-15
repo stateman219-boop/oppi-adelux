@@ -52,6 +52,7 @@ jobs:
       - name: Copy standalone page and uploaded logos
         run: |
           cp oppi.html dist/index.html
+          cp -r admin dist/admin
           cp oppi.html dist/oppi.html
           cp gallery.html dist/gallery.html
           cp sitemap.xml dist/sitemap.xml
