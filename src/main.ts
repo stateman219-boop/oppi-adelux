@@ -108,7 +108,8 @@ const contentText = (key: string, fallback: string) => {
 };
 function applyAdeluxContent() {
   const saved = Array.isArray(adeluxSiteContent.products) ? adeluxSiteContent.products : [];
-  const overrides = new Map<number, any>(saved.filter((item: any) => item && Number.isInteger(Number(item.id))).map((item: any) => [Number(item.id), item]));
+  const deletedIds = new Set<number>(saved.filter((item: any) => item && item.deleted === true && Number.isInteger(Number(item.id))).map((item: any) => Number(item.id)));
+  const overrides = new Map<number, any>(saved.filter((item: any) => item && item.deleted !== true && Number.isInteger(Number(item.id))).map((item: any) => [Number(item.id), item]));
   const known = [...baseProducts, ...kidsProducts];
   const applyOverride = (product: Product): Product => {
     const item = overrides.get(product.id);
@@ -131,7 +132,7 @@ function applyAdeluxContent() {
     price: Number(item.price), priceOverride: true, color: String(item.color || 'Made to order').slice(0,80),
     image: item.image.trim(), note: String(item.note || '').slice(0,500)
   }));
-  products = [...known.map(applyOverride), ...additions];
+  products = [...known.filter(product => !deletedIds.has(product.id)).map(applyOverride), ...additions.filter(product => !deletedIds.has(product.id))];
   visibleCategories = [...new Set(['Shirts & Tops', 'Sportswear', 'Dresses', 'Native Monogramming', 'Kids', ...saved.map((item: any) => typeof item.category === 'string' ? item.category.trim() : '').filter((category: string) => category)])];
 }
 async function loadAdeluxSiteContent() {
