@@ -67,7 +67,7 @@ async function getCheckoutCatalog() {
   for (const item of savedProducts) {
     const id = Number(item?.id);
     const price = Number(item?.price);
-    if (!Number.isSafeInteger(id) || id < 1 || !Number.isFinite(price) || price <= 0 || price > 10000000) continue;
+    if (!Number.isSafeInteger(id) || id < 1 || !Number.isFinite(price) || price < 0 || price > 10000000) continue;
     const existing = effective[id] || {};
     effective[id] = {
       name: typeof item.name === "string" && item.name.trim() ? item.name.trim().slice(0,100) : existing.name || ("ADELUX Product " + id),
