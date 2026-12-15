@@ -132,7 +132,7 @@ function applyAdeluxContent() {
     image: item.image.trim(), note: String(item.note || '').slice(0,500)
   }));
   products = [...known.map(applyOverride), ...additions];
-  visibleCategories = [...new Set(['Shirts & Tops', 'Sportswear', 'Dresses', 'Native Monogramming', 'Kids', ...additions.map(product => product.category)])];
+  visibleCategories = [...new Set(['Shirts & Tops', 'Sportswear', 'Dresses', 'Native Monogramming', 'Kids', ...saved.map((item: any) => typeof item.category === 'string' ? item.category.trim() : '').filter((category: string) => category)])];
 }
 async function loadAdeluxSiteContent() {
   try {
