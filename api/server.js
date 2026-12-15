@@ -57,6 +57,24 @@ const catalog = {
   4: { name: "Joggers & Hoodies", price: configuredKobo("JOGGERS_PRICE_KOBO", 1500000) },
   6: { name: "Shoes, Bags & Jewelry", price: configuredKobo("ACCESSORIES_PRICE_KOBO", 1000000) }
 };
+async function getCheckoutCatalog() {
+  const result = await pool.query("SELECT content FROM site_content WHERE brand='adelux'");
+  const content = result.rows[0]?.content || {};
+  const effective = { ...catalog };
+  const savedProducts = Array.isArray(content.products) ? content.products : [];
+  for (const item of savedProducts) {
+    const id = Number(item?.id);
+    const price = Number(item?.price);
+    if (!Number.isSafeInteger(id) || id < 1 || !Number.isFinite(price) || price <= 0 || price > 10000000) continue;
+    const existing = effective[id] || {};
+    effective[id] = {
+      name: typeof item.name === "string" && item.name.trim() ? item.name.trim().slice(0,100) : existing.name || ("ADELUX Product " + id),
+      price: Math.round(price * 100)
+    };
+  }
+  return effective;
+}
+
 
 app.get("/health", (_req, res) => res.json({ ok: true }));
 app.post("/api/admin/login",(req,res)=>{ if(!adminPassword||!sessionSecret) return res.status(503).json({error:"Admin login is not configured yet."}); const email=String(req.body?.email||"").trim().toLowerCase(); const password=String(req.body?.password||""); if(!safeEqual(email,adminEmail)||!safeEqual(password,adminPassword)) return res.status(401).json({error:"Email or password is incorrect."}); const token=signSession({email:adminEmail,exp:Date.now()+28800000}); res.setHeader("Set-Cookie","oppi_admin_session="+encodeURIComponent(token)+"; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=28800"); res.json({ok:true,email:adminEmail,token}); });
@@ -85,12 +103,15 @@ app.post("/api/payments/initialize", async (req, res) => {
     return res.status(400).json({ error: "Add between 1 and 20 items." });
   }
 
+  let checkoutCatalog;
+  try { await ensureContentSchema(); checkoutCatalog = await getCheckoutCatalog(); }
+  catch (error) { return res.status(503).json({ error: "Could not load the current ADELUX product prices. Please try again shortly." }); }
   let amount = 0;
   const orderLines = [];
   for (const line of items) {
     const id = Number(line?.productId);
     const quantity = Number(line?.quantity);
-    const product = catalog[id];
+    const product = checkoutCatalog[id];
     if (!product || !Number.isInteger(quantity) || quantity < 1 || quantity > 20) {
       return res.status(400).json({ error: "Invalid product or quantity." });
     }
