@@ -1271,3 +1271,36 @@ section.section.contact#contact .contactbox a:hover{color:#ff4054!important}
  #work .recent-work-track .portfolio-image img{width:100%!important;height:100%!important;object-fit:cover!important;aspect-ratio:auto!important}
 }
 </style>
+
+<script id="owner-managed-oppi-content">
+(async function(){
+  function value(key,fallback){return typeof content[key]==='string'&&content[key].trim()?content[key].trim():fallback}
+  function setText(selector,key,fallback){const el=document.querySelector(selector);if(el)el.textContent=value(key,fallback)}
+  function setHeading(selector,firstKey,secondKey,firstFallback,secondFallback){const el=document.querySelector(selector);if(!el)return;const first=value(firstKey,firstFallback),second=value(secondKey,secondFallback);el.replaceChildren(document.createTextNode(first),document.createElement('br'));const span=document.createElement('span');span.textContent=second;el.appendChild(span)}
+  function safeImage(url){return typeof url==='string'&&/^https:\/\//i.test(url.trim())?url.trim():''}
+  let content={};
+  try{const response=await fetch('https://oppi-adelux.onrender.com/api/site-content/oppi',{cache:'no-store'});if(!response.ok)return;const data=await response.json();content=data.content&&typeof data.content==='object'?data.content:{};}catch(error){console.warn('OPPIGRAPHIX live content unavailable',error);return}
+  setText('#home .hero-copy .eyebrow','heroEyebrow','Creativity · Originality · Professional print');
+  setHeading('#home .hero-copy h1','heroTitleLine1','heroTitleLine2','Ideas into','impressions.');
+  setText('#home .hero-copy .lead','heroDescription','OPPIGRAPHIX LTD, launched in 2013 (RC 1264334), is a corporate imaging, printing, branding, design and publishing company. We bring creative ideas and professional print expertise together to serve businesses, institutions and events.');
+  setText('#services .sectionhead .eyebrow','servicesEyebrow','What we do');
+  setHeading('#services .sectionhead h2','servicesTitleLine1','servicesTitleLine2','Creative work.','Print that delivers.');
+  setText('#services .sectionhead>p','servicesDescription','From pre-press to press and post-press, our team supports corporate, commercial and personal print needs.');
+  if(Array.isArray(content.services)){document.querySelectorAll('#services .services .service').forEach((card,index)=>{const item=content.services[index];if(!item)return;if(typeof item.title==='string')card.querySelector('h3')?.replaceChildren(document.createTextNode(item.title));if(typeof item.description==='string')card.querySelector('p')?.replaceChildren(document.createTextNode(item.description));});}
+  setText('#work .sectionhead .eyebrow','workEyebrow','Selected projects · OPPIGRAPHIX LTD');
+  setHeading('#work .sectionhead h2','workTitleLine1','workTitleLine2','Recent works.','Real results.');
+  setText('#work .sectionhead>p','workDescription','Explore completed printing, branding and publishing projects. Tap any image to view it in detail.');
+  setText('#about .sectionhead .eyebrow','aboutEyebrow','About OPPIGRAPHIX LTD');
+  setText('#about .sectionhead>p','aboutDescription','Our trained and experienced professionals help clients achieve outstanding print quality, creative designs and service excellence.');
+  setText('#contact>div .eyebrow','contactEyebrow',"Let's make something");
+  setHeading('#contact>div h2','contactTitleLine1','contactTitleLine2','Have a project?',"Let’s print it.");
+  setText('#contact>div>p:not(.eyebrow)','contactDescription','Tell us what you need, your quantity and deadline. Contact our team for project enquiries and print services.');
+  const contactLinks=document.querySelectorAll('#contact .contactbox a');
+  if(typeof content.email==='string'&&content.email.includes('@')){const a=contactLinks[0];if(a){a.href='mailto:'+content.email;a.textContent=content.email;}}
+  if(typeof content.secondaryEmail==='string'&&content.secondaryEmail.includes('@')){const a=contactLinks[1];if(a){a.href='mailto:'+content.secondaryEmail;a.textContent=content.secondaryEmail;}}
+  if(typeof content.phone==='string'&&content.phone.trim()){const digits=content.phone.replace(/[^0-9]/g,'');const whatsapp=contactLinks[2],call=contactLinks[3];if(digits.length>=10){if(whatsapp){whatsapp.href='https://wa.me/'+(digits.startsWith('0')?'234'+digits.slice(1):digits);whatsapp.textContent='Chat on WhatsApp · '+content.phone;}if(call){call.href='tel:'+content.phone.replace(/[^0-9+]/g,'');call.textContent='Call '+content.phone;}}}
+  if(typeof content.address==='string'){const details=document.querySelector('#contact .contactbox>p:last-child');if(details)details.textContent=content.address;}
+  setText('.footer-brand>p','footerDescription','Corporate imaging, printing, branding, design and publishing — creative ideas made visible since 2013.');
+  const heroImage=safeImage(content.heroImage);if(heroImage){const img=document.querySelector('#home .hero-image img');if(img)img.src=heroImage;}
+})();
+</script>
