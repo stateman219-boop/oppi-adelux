@@ -9,6 +9,7 @@ type Product = {
   color: string;
   image: string;
   note: string;
+  priceOverride?: boolean;
 };
 
 let products: Product[] = [
@@ -97,10 +98,44 @@ products = products.map(product => {
 });
 
 const visibleCategories = ['Shirts & Tops', 'Sportswear', 'Dresses', 'Native Monogramming', 'Kids'];
+let adeluxSiteContent: Record<string, any> = {};
+const contentText = (key: string, fallback: string) => {
+  const value = typeof adeluxSiteContent[key] === 'string' && adeluxSiteContent[key].trim() ? adeluxSiteContent[key] : fallback;
+  return String(value).replace(/[&<>"']/g, (char: string) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' } as Record<string,string>)[char] || char);
+};
+function applyAdeluxContent() {
+  const saved = Array.isArray(adeluxSiteContent.products) ? adeluxSiteContent.products : [];
+  const overrides = new Map<number, any>(saved.filter((item: any) => item && Number.isInteger(Number(item.id))).map((item: any) => [Number(item.id), item]));
+  products = products.map(product => {
+    const item = overrides.get(product.id);
+    if (!item) return product;
+    const updated: Product = { ...product };
+    if (typeof item.name === 'string' && item.name.trim()) updated.name = item.name.trim().slice(0,100);
+    if (typeof item.category === 'string' && item.category.trim()) updated.category = item.category.trim().slice(0,60);
+    if (typeof item.color === 'string') updated.color = item.color.slice(0,80);
+    if (typeof item.note === 'string') updated.note = item.note.slice(0,500);
+    if (typeof item.image === 'string' && /^https:\/\//i.test(item.image.trim())) updated.image = item.image.trim();
+    if (Number.isFinite(Number(item.price)) && Number(item.price) >= 0 && Number(item.price) <= 10000000) {
+      updated.price = Number(item.price);
+      updated.priceOverride = true;
+    }
+    return updated;
+  });
+}
+async function loadAdeluxSiteContent() {
+  try {
+    const response = await fetch('https://oppi-adelux.onrender.com/api/site-content/adelux', { cache: 'no-store' });
+    if (!response.ok) return;
+    const data = await response.json();
+    adeluxSiteContent = data && data.content && typeof data.content === 'object' ? data.content : {};
+    applyAdeluxContent();
+    render();
+  } catch (error) { console.warn('ADELUX site content could not be loaded:', error); }
+}
 
 const money = (amount: number) => amount === 0 ? 'Contact for price' : new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 }).format(amount);
-const productMinimumPrice = (product: Product) => product.category === 'Native Monogramming' ? 15000 : product.category === 'Dresses' ? 35000 : product.category === 'Denim' ? 30000 : product.price;
-const productPriceLabel = (product: Product) => product.category === 'Native Monogramming' ? '₦15,000 – ₦20,000' : product.category === 'Dresses' ? '₦35,000 – ₦40,000' : product.category === 'Denim' ? '₦30,000 – ₦35,000' : money(product.price);
+const productMinimumPrice = (product: Product) => product.priceOverride ? product.price : product.category === 'Native Monogramming' ? 15000 : product.category === 'Dresses' ? 35000 : product.category === 'Denim' ? 30000 : product.price;
+const productPriceLabel = (product: Product) => product.priceOverride ? money(product.price) : product.category === 'Native Monogramming' ? '₦15,000 – ₦20,000' : product.category === 'Dresses' ? '₦35,000 – ₦40,000' : product.category === 'Denim' ? '₦30,000 – ₦35,000' : money(product.price);
 
 let activeCategory = 'All pieces';
 let searchTerm = '';
@@ -204,12 +239,9 @@ function mainContentMarkup() {
         </div>
 
         <div class="hero-copy">
-          <p class="eyebrow">A STUDY IN SIMPLICITY</p>
-          <h1>Fresh Looks.<br><em>Bold Energy.</em></h1>
-          <p class="hero-description">
-            Unisex styles for all ages.<br>
-            Elevate your style with pieces you love.
-          </p>
+          <p class="eyebrow">${contentText("heroEyebrow", "A STUDY IN SIMPLICITY")}</p>
+          <h1>${contentText("heroTitleLine1", "Fresh Looks.")}<br><em>${contentText("heroTitleLine2", "Bold Energy.")}</em></h1>
+          <p class="hero-description">${contentText("heroDescription", "Unisex styles for all ages. Elevate your style with pieces you love.")}</p>
           <a class="light-link" href="#collection">
             Discover the collection
           </a>
@@ -217,20 +249,15 @@ function mainContentMarkup() {
       </section>
 
       <section class="intro-strip" id="story">
-        <p class="eyebrow">THE ADELUX PERSPECTIVE</p>
-        <p class="intro-statement">
-          Unleash your elegance.<br>
-          <em>Elevate your style.</em>
-        </p>
-        <p class="intro-note">
-          Premium quality, effortless comfort and styles you'll love every day.
-        </p>
+        <p class="eyebrow">${contentText("storyEyebrow", "THE ADELUX PERSPECTIVE")}</p>
+        <p class="intro-statement">${contentText("storyTitleLine1", "Unleash your elegance.")}<br><em>${contentText("storyTitleLine2", "Elevate your style.")}</em></p>
+        <p class="intro-note">${contentText("storyDescription", "Premium quality, effortless comfort and styles you'll love every day.")}</p>
       </section>
 
       <section class="collection-section" id="collection">
         <div class="section-heading">
-          <div><p class="eyebrow">THE CURRENT EDIT</p><h2>AVAILABLE <em>PRODUCTS</em></h2></div>
-          <p class="section-aside">Explore each collection.<br>Choose your favourites from the full edit.</p>
+          <div><p class="eyebrow">${contentText("collectionEyebrow", "THE CURRENT EDIT")}</p><h2>${contentText("collectionTitle", "AVAILABLE PRODUCTS")}</h2></div>
+          <p class="section-aside">${contentText("collectionDescription", "Explore each collection. Choose your favourites from the full edit.")}</p>
         </div>
         <div class="collection-tools">
           <div class="category-tabs">
@@ -732,7 +759,9 @@ function bindEvents() {
 
 }
 
+applyAdeluxContent();
 render();
+void loadAdeluxSiteContent();
 void loadKidsCollection();
 if (new URLSearchParams(window.location.search).get('track') === '1') { document.querySelector('#track-backdrop')?.classList.add('is-open'); document.querySelector('#track-backdrop')?.setAttribute('aria-hidden','false'); document.body.classList.add('track-open'); }
 
@@ -760,6 +789,7 @@ async function loadKidsCollection() {
       } as Product;
     });
     products = [...products.filter(product => product.category !== 'Kids'), ...kids];
+    applyAdeluxContent();
     render();
   } catch (error) {
     console.warn('ADELUX Kids collection:', error);
