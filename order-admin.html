@@ -13,7 +13,7 @@
 <div id="orders"></div>
 </main>
 <script>
-const API='https://oppi-adelux.onrender.com';
+const API='https://adelux-payments-api.onrender.com';
 const stages=[['order_received','Day 1 · Order received'],['packaged','Day 2 · Order packaged'],['sent_to_store','Day 3 · Sent to Area 10 store'],['ready_for_pickup','Day 4 · Ready for pickup'],['customer_called','Day 5 · Customer called for pickup'],['collected','Collected by customer']];
 let token='';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
