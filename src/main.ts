@@ -101,6 +101,7 @@ const baseProducts: Product[] = products.map(product => ({ ...product }));
 let kidsProducts: Product[] = [];
 let visibleCategories = ['Shirts & Tops', 'Sportswear', 'Dresses', 'Native Monogramming', 'Kids'];
 let adeluxSiteContent: Record<string, any> = {};
+const contentImage = (key: string, fallback: string) => typeof adeluxSiteContent[key] === 'string' && /^https:\/\//i.test(adeluxSiteContent[key].trim()) ? adeluxSiteContent[key].trim().replace(/&/g, '&amp;').replace(/"/g, '&quot;') : fallback;
 const contentText = (key: string, fallback: string) => {
   const value = typeof adeluxSiteContent[key] === 'string' && adeluxSiteContent[key].trim() ? adeluxSiteContent[key] : fallback;
   return String(value).replace(/[&<>"']/g, (char: string) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' } as Record<string,string>)[char] || char);
@@ -239,7 +240,7 @@ function mainContentMarkup() {
   return category ? categoryPageMarkup(category) : `
       <section class="hero">
         <img class="hero-image"
-          src="https://raw.githubusercontent.com/stateman219-boop/oppi-adelux/main/adelux-hero.png"
+          src="${contentImage("heroImage", "https://raw.githubusercontent.com/stateman219-boop/oppi-adelux/main/adelux-hero.png")}"
           alt="ADELUX fashion editorial">
 
         <div class="hero-shade"></div>
@@ -290,11 +291,11 @@ function mainContentMarkup() {
 
       <section class="campaign">
         <img
-          src="https://raw.githubusercontent.com/stateman219-boop/oppi-adelux/main/SECOND%20FRAME.png"
+          src="${contentImage("campaignImage", "https://raw.githubusercontent.com/stateman219-boop/oppi-adelux/main/SECOND%20FRAME.png")}"
           alt="ADELUX campaign">
         <div class="campaign-overlay">
-          <p class="eyebrow campaign-eyebrow">BEYOND THE SEASON</p>
-          <h2 class="campaign-heading">CLASSY AND<br><em>AFFORDABLE</em></h2>
+          <p class="eyebrow campaign-eyebrow">${contentText("campaignEyebrow", "BEYOND THE SEASON")}</p>
+          <h2 class="campaign-heading">${contentText("campaignTitleLine1", "CLASSY AND")}<br><em>${contentText("campaignTitleLine2", "AFFORDABLE")}</em></h2>
           <a class="light-link campaign-link" href="#collection">
             Explore the edit
           </a>
