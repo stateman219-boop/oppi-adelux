@@ -18,10 +18,44 @@
 </section></main>
 <script>
 const API='https://oppi-adelux.onrender.com';let brand='oppi',currentContent={};const $=s=>document.querySelector(s);
+const defaults={
+ oppi:{
+  heroEyebrow:'Creativity · Originality · Professional print',heroTitleLine1:'Ideas into',heroTitleLine2:'impressions.',
+  heroDescription:'OPPIGRAPHIX LTD, launched in 2013 (RC 1264334), is a corporate imaging, printing, branding, design and publishing company. We bring creative ideas and professional print expertise together to serve businesses, institutions and events.',
+  servicesEyebrow:'What we do',servicesTitleLine1:'Creative work.',servicesTitleLine2:'Print that delivers.',
+  servicesDescription:'From pre-press to press and post-press, our team supports corporate, commercial and personal print needs.',
+  workEyebrow:'Selected projects · OPPIGRAPHIX LTD',workTitleLine1:'Recent works.',workTitleLine2:'Real results.',
+  workDescription:'Explore completed printing, branding and publishing projects. Tap any image to view it in detail.',
+  aboutEyebrow:'About OPPIGRAPHIX LTD',aboutDescription:'Our trained and experienced professionals help clients achieve outstanding print quality, creative designs and service excellence.',
+  contactEyebrow:"Let's make something",contactTitleLine1:'Have a project?',contactTitleLine2:'Let’s print it.',
+  contactDescription:'Tell us what you need, your quantity and deadline. Contact our team for project enquiries and print services.',
+  email:'oppigraphix60@yahoo.com',secondaryEmail:'oppigraphix60.ys@gmail.com',phone:'08184952775',
+  address:'A81B, Murg Plaza, Area 10, Garki, Abuja, Nigeria',footerDescription:'Corporate imaging, printing, branding, design and publishing — creative ideas made visible since 2013.',
+  services:[
+   {title:'Corporate Publications',description:'Corporate publications, annual reports, company profiles, brochures, books, magazines, catalogs, school yearbooks, bulletins, journals and accounts.'},
+   {title:'Commercial Printing',description:'Commercial printing, letterheaded paper, business cards, flyers, posters, examination sheets, exercise books, diaries, wedding programmes, calendars and stationery.'},
+   {title:'Signage & Display',description:'Signage, billboards, banners, roll-up displays, flex and SAV, vehicle branding and promotional display materials.'},
+   {title:'Corporate Branding',description:'Corporate gifts, souvenirs, branded stationery, carrier bags and branded promotional materials.'},
+   {title:'Design & Publishing',description:'Creative design, layout, pre-press preparation and publishing support for print-ready projects.'},
+   {title:'Souvenirs & More',description:'Books, calendars, corporate gifts, souvenirs and custom print materials for organizations, schools, businesses, ceremonies and events.'}
+  ]
+ },
+ adelux:{
+  heroEyebrow:'A STUDY IN SIMPLICITY',heroTitleLine1:'Fresh Looks.',heroTitleLine2:'Bold Energy.',
+  heroDescription:'Unisex styles for all ages. Elevate your style with pieces you love.',
+  heroImage:'https://raw.githubusercontent.com/stateman219-boop/oppi-adelux/main/adelux-hero.png',
+  storyEyebrow:'THE ADELUX PERSPECTIVE',storyTitleLine1:'Unleash your elegance.',storyTitleLine2:'Elevate your style.',
+  storyDescription:"Premium quality, effortless comfort and styles you'll love every day.",
+  collectionEyebrow:'THE CURRENT EDIT',collectionTitle:'AVAILABLE PRODUCTS',
+  collectionDescription:'Explore each collection. Choose your favourites from the full edit.',
+  campaignEyebrow:'BEYOND THE SEASON',campaignTitleLine1:'CLASSY AND',campaignTitleLine2:'AFFORDABLE',
+  campaignImage:'https://raw.githubusercontent.com/stateman219-boop/oppi-adelux/main/SECOND%20FRAME.png',products:[]
+ }
+};
 const fieldDefs={
  oppi:[
   ['heroEyebrow','Hero small heading'],['heroTitleLine1','Hero title — first line'],['heroTitleLine2','Hero title — second line'],
-  ['heroDescription','Hero description','textarea'],['heroImage','Hero image URL'],
+  ['heroDescription','Hero description','textarea'],['heroImage','Hero image URL'],['heroImage','Hero image URL'],
   ['servicesEyebrow','Services small heading'],['servicesTitleLine1','Services title — first line'],['servicesTitleLine2','Services title — second line'],['servicesDescription','Services introduction','textarea'],
   ['workEyebrow','Recent works small heading'],['workTitleLine1','Recent works title — first line'],['workTitleLine2','Recent works title — second line'],['workDescription','Recent works description','textarea'],
   ['aboutEyebrow','About small heading'],['aboutDescription','About description','textarea'],
@@ -29,17 +63,17 @@ const fieldDefs={
   ['email','Main email'],['secondaryEmail','Second email'],['phone','WhatsApp / main phone'],['address','Business address','textarea'],['footerDescription','Footer description','textarea']
  ],
  adelux:[
-  ['heroEyebrow','Hero small heading'],['heroTitleLine1','Hero title — first line'],['heroTitleLine2','Hero title — second line'],['heroDescription','Hero description','textarea'],
+  ['heroEyebrow','Hero small heading'],['heroTitleLine1','Hero title — first line'],['heroTitleLine2','Hero title — second line'],['heroDescription','Hero description','textarea'],['heroImage','Hero image URL'],
   ['storyEyebrow','Our point of view — small heading'],['storyTitleLine1','Story title — first line'],['storyTitleLine2','Story title — second line'],['storyDescription','Story description','textarea'],
   ['collectionEyebrow','Collection small heading'],['collectionTitle','Collection heading'],['collectionDescription','Collection introduction','textarea'],
-  ['campaignEyebrow','Campaign small heading'],['campaignTitleLine1','Campaign title — first line'],['campaignTitleLine2','Campaign title — second line']
+  ['campaignEyebrow','Campaign small heading'],['campaignTitleLine1','Campaign title — first line'],['campaignTitleLine2','Campaign title — second line'],['campaignImage','Campaign image URL']
  ]
 };
 function note(el,msg,bad=false){el.textContent=msg;el.classList.remove('hidden','error');if(bad)el.classList.add('error')}
 function escapeValue(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 async function call(path,opts){const headers={'Content-Type':'application/json'};const saved=sessionStorage.getItem('oppi_owner_session');if(saved)headers.Authorization='Bearer '+saved;const r=await fetch(API+path,Object.assign({credentials:'include',headers},opts||{}));const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Request failed.');return d}
 function drawFields(){const defs=fieldDefs[brand];$('#fields').innerHTML=defs.map(([key,label,type])=>'<div class="field '+(type==='textarea'?'full':'')+'"><label for="field-'+key+'">'+label+'</label>'+(type==='textarea'?'<textarea id="field-'+key+'" data-key="'+key+'">'+escapeValue(currentContent[key])+'</textarea>':'<input id="field-'+key+'" data-key="'+key+'" value="'+escapeValue(currentContent[key])+'">')+'</div>').join('');$('#servicesPanel').classList.toggle('hidden',brand!=='oppi');$('#productsPanel').classList.toggle('hidden',brand!=='adelux');if(brand==='oppi')$('#servicesJson').value=JSON.stringify(currentContent.services||[],null,2);if(brand==='adelux')$('#productsJson').value=JSON.stringify(currentContent.products||[],null,2)}
-async function load(){try{$('#saveStatus').textContent='Loading…';const d=await call('/api/site-content/'+brand);currentContent=d.content&&typeof d.content==='object'?d.content:{};drawFields();$('#saveStatus').textContent='Loaded '+brand.toUpperCase()}catch(e){$('#saveStatus').textContent='Not connected';note($('#dashNotice'),e.message,true)}}
+async function load(){try{$('#saveStatus').textContent='Loading…';const d=await call('/api/site-content/'+brand);currentContent={...defaults[brand],...(d.content&&typeof d.content==='object'?d.content:{})};drawFields();$('#saveStatus').textContent='Loaded '+brand.toUpperCase()}catch(e){$('#saveStatus').textContent='Not connected';note($('#dashNotice'),e.message,true)}}
 async function enter(email){$('#loginView').classList.add('hidden');$('#dashboard').classList.remove('hidden');$('#owner').textContent=email;await load()}
 $('#loginForm').addEventListener('submit',async e=>{e.preventDefault();try{const d=await call('/api/admin/login',{method:'POST',body:JSON.stringify({email:$('#email').value,password:$('#password').value})});sessionStorage.setItem('oppi_owner_session',d.token);$('#password').value='';await enter(d.email)}catch(e){note($('#loginNotice'),e.message,true)}});
 $('#logout').addEventListener('click',async()=>{try{await call('/api/admin/logout',{method:'POST',body:'{}'})}finally{sessionStorage.removeItem('oppi_owner_session');location.reload()}});
