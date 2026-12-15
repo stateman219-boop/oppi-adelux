@@ -13,6 +13,12 @@ services:
         sync: false
       - key: ORDER_ADMIN_TOKEN
         sync: false
+      - key: ADMIN_EMAIL
+        value: oppigraphix60@yahoo.com
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: ADMIN_SESSION_SECRET
+        sync: false
       - key: FRONTEND_ORIGIN
         value: https://oppigraphix.com
       - key: PAYSTACK_CALLBACK_URL
