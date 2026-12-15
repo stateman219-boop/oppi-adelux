@@ -25,7 +25,7 @@ app.use(cors({
   },
   credentials: true,
   methods: ["GET", "POST", "PUT", "PATCH"],
-  allowedHeaders: ["Content-Type", "x-order-admin-token"]
+  allowedHeaders: ["Content-Type", "Authorization", "x-order-admin-token"]
 }));
 
 const secret = process.env.PAYSTACK_SECRET_KEY;
@@ -35,7 +35,7 @@ const sessionSecret = String(process.env.ADMIN_SESSION_SECRET || "");
 const safeEqual = (a,b) => { const x=Buffer.from(String(a)); const y=Buffer.from(String(b)); return x.length===y.length && timingSafeEqual(x,y); };
 const signSession = payload => { const encoded=Buffer.from(JSON.stringify(payload)).toString("base64url"); const sig=createHmac("sha256",sessionSecret).update(encoded).digest("base64url"); return encoded+"."+sig; };
 const readCookie = (req,name) => { const entry=String(req.headers.cookie||"").split(";").map(v=>v.trim()).find(v=>v.startsWith(name+"=")); return entry?decodeURIComponent(entry.slice(name.length+1)):""; };
-function requireOwner(req,res,next) { if(!adminPassword||!sessionSecret) return res.status(503).json({error:"Admin login is not configured in Render."}); const parts=readCookie(req,"oppi_admin_session").split("."); const encoded=parts[0], signature=parts[1]; if(!encoded||!signature) return res.status(401).json({error:"Please sign in again."}); const expected=createHmac("sha256",sessionSecret).update(encoded).digest("base64url"); if(!safeEqual(signature,expected)) return res.status(401).json({error:"Session expired."}); try { const session=JSON.parse(Buffer.from(encoded,"base64url").toString("utf8")); if(session.email!==adminEmail||session.exp<Date.now()) return res.status(401).json({error:"Session expired."}); req.ownerEmail=session.email; next(); } catch { return res.status(401).json({error:"Invalid session."}); } }
+function requireOwner(req,res,next) { if(!adminPassword||!sessionSecret) return res.status(503).json({error:"Admin login is not configured in Render."}); const auth=String(req.headers.authorization||""); const token=auth.startsWith("Bearer ")?auth.slice(7):readCookie(req,"oppi_admin_session"); const parts=token.split("."); const encoded=parts[0], signature=parts[1]; if(!encoded||!signature) return res.status(401).json({error:"Please sign in again."}); const expected=createHmac("sha256",sessionSecret).update(encoded).digest("base64url"); if(!safeEqual(signature,expected)) return res.status(401).json({error:"Session expired."}); try { const session=JSON.parse(Buffer.from(encoded,"base64url").toString("utf8")); if(session.email!==adminEmail||session.exp<Date.now()) return res.status(401).json({error:"Session expired."}); req.ownerEmail=session.email; next(); } catch { return res.status(401).json({error:"Invalid session."}); } }
 
 const currency = "NGN";
 
@@ -59,7 +59,7 @@ const catalog = {
 };
 
 app.get("/health", (_req, res) => res.json({ ok: true }));
-app.post("/api/admin/login",(req,res)=>{ if(!adminPassword||!sessionSecret) return res.status(503).json({error:"Admin login is not configured yet."}); const email=String(req.body?.email||"").trim().toLowerCase(); const password=String(req.body?.password||""); if(!safeEqual(email,adminEmail)||!safeEqual(password,adminPassword)) return res.status(401).json({error:"Email or password is incorrect."}); const token=signSession({email:adminEmail,exp:Date.now()+28800000}); res.setHeader("Set-Cookie","oppi_admin_session="+encodeURIComponent(token)+"; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=28800"); res.json({ok:true,email:adminEmail}); });
+app.post("/api/admin/login",(req,res)=>{ if(!adminPassword||!sessionSecret) return res.status(503).json({error:"Admin login is not configured yet."}); const email=String(req.body?.email||"").trim().toLowerCase(); const password=String(req.body?.password||""); if(!safeEqual(email,adminEmail)||!safeEqual(password,adminPassword)) return res.status(401).json({error:"Email or password is incorrect."}); const token=signSession({email:adminEmail,exp:Date.now()+28800000}); res.setHeader("Set-Cookie","oppi_admin_session="+encodeURIComponent(token)+"; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=28800"); res.json({ok:true,email:adminEmail,token}); });
 app.get("/api/admin/session",requireOwner,(req,res)=>res.json({authenticated:true,email:req.ownerEmail}));
 app.post("/api/admin/logout",(_req,res)=>{res.setHeader("Set-Cookie","oppi_admin_session=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0");res.json({ok:true});});
 let contentSchemaReady;
