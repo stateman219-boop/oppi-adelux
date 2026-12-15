@@ -13,6 +13,7 @@ async function ensureSchema() {
 }
 
 const app = express();
+app.set("trust proxy", 1);
 app.use(express.json({ limit: "600kb" }));
 const allowedOrigins = new Set(
   (process.env.FRONTEND_ORIGINS || process.env.FRONTEND_ORIGIN || "https://oppigraphix.com,https://stateman219-boop.github.io")
@@ -33,6 +34,7 @@ const adminEmail = String(process.env.ADMIN_EMAIL || "oppigraphix60@yahoo.com").
 const adminPassword = String(process.env.ADMIN_PASSWORD || "");
 const sessionSecret = String(process.env.ADMIN_SESSION_SECRET || "");
 const safeEqual = (a,b) => { const x=Buffer.from(String(a)); const y=Buffer.from(String(b)); return x.length===y.length && timingSafeEqual(x,y); };
+const adminLoginAttempts = new Map();
 const signSession = payload => { const encoded=Buffer.from(JSON.stringify(payload)).toString("base64url"); const sig=createHmac("sha256",sessionSecret).update(encoded).digest("base64url"); return encoded+"."+sig; };
 const readCookie = (req,name) => { const entry=String(req.headers.cookie||"").split(";").map(v=>v.trim()).find(v=>v.startsWith(name+"=")); return entry?decodeURIComponent(entry.slice(name.length+1)):""; };
 function requireOwner(req,res,next) { if(!adminPassword||!sessionSecret) return res.status(503).json({error:"Admin login is not configured in Render."}); const auth=String(req.headers.authorization||""); const token=auth.startsWith("Bearer ")?auth.slice(7):readCookie(req,"oppi_admin_session"); const parts=token.split("."); const encoded=parts[0], signature=parts[1]; if(!encoded||!signature) return res.status(401).json({error:"Please sign in again."}); const expected=createHmac("sha256",sessionSecret).update(encoded).digest("base64url"); if(!safeEqual(signature,expected)) return res.status(401).json({error:"Session expired."}); try { const session=JSON.parse(Buffer.from(encoded,"base64url").toString("utf8")); if(session.email!==adminEmail||session.exp<Date.now()) return res.status(401).json({error:"Session expired."}); req.ownerEmail=session.email; next(); } catch { return res.status(401).json({error:"Invalid session."}); } }
@@ -77,7 +79,7 @@ async function getCheckoutCatalog() {
 
 
 app.get("/health", (_req, res) => res.json({ ok: true }));
-app.post("/api/admin/login",(req,res)=>{ if(!adminPassword||!sessionSecret) return res.status(503).json({error:"Admin login is not configured yet."}); const email=String(req.body?.email||"").trim().toLowerCase(); const password=String(req.body?.password||""); if(!safeEqual(email,adminEmail)||!safeEqual(password,adminPassword)) return res.status(401).json({error:"Email or password is incorrect."}); const token=signSession({email:adminEmail,exp:Date.now()+28800000}); res.setHeader("Set-Cookie","oppi_admin_session="+encodeURIComponent(token)+"; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=28800"); res.json({ok:true,email:adminEmail,token}); });
+app.post("/api/admin/login",(req,res)=>{ if(!adminPassword||!sessionSecret) return res.status(503).json({error:"Admin login is not configured yet."}); const key=String(req.ip||req.socket.remoteAddress||"unknown"); const attempt=adminLoginAttempts.get(key); if(attempt&&attempt.blockedUntil>Date.now()) return res.status(429).json({error:"Too many login attempts. Please wait 15 minutes and try again."}); const email=String(req.body?.email||"").trim().toLowerCase(); const password=String(req.body?.password||""); if(!safeEqual(email,adminEmail)||!safeEqual(password,adminPassword)){const current=attempt&&attempt.windowStart>Date.now()-900000?attempt:{count:0,windowStart:Date.now(),blockedUntil:0};current.count+=1;if(current.count>=8)current.blockedUntil=Date.now()+900000;adminLoginAttempts.set(key,current);return res.status(401).json({error:"Email or password is incorrect."});} adminLoginAttempts.delete(key); const token=signSession({email:adminEmail,exp:Date.now()+28800000}); res.setHeader("Set-Cookie","oppi_admin_session="+encodeURIComponent(token)+"; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=28800"); res.json({ok:true,email:adminEmail,token}); });
 app.get("/api/admin/session",requireOwner,(req,res)=>res.json({authenticated:true,email:req.ownerEmail}));
 app.post("/api/admin/logout",(_req,res)=>{res.setHeader("Set-Cookie","oppi_admin_session=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0");res.json({ok:true});});
 let contentSchemaReady;
