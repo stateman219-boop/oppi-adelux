@@ -97,7 +97,9 @@ products = products.map(product => {
   return { ...product, name: `Adelux Pro ${number}` };
 });
 
-const visibleCategories = ['Shirts & Tops', 'Sportswear', 'Dresses', 'Native Monogramming', 'Kids'];
+const baseProducts: Product[] = products.map(product => ({ ...product }));
+let kidsProducts: Product[] = [];
+let visibleCategories = ['Shirts & Tops', 'Sportswear', 'Dresses', 'Native Monogramming', 'Kids'];
 let adeluxSiteContent: Record<string, any> = {};
 const contentText = (key: string, fallback: string) => {
   const value = typeof adeluxSiteContent[key] === 'string' && adeluxSiteContent[key].trim() ? adeluxSiteContent[key] : fallback;
@@ -106,9 +108,10 @@ const contentText = (key: string, fallback: string) => {
 function applyAdeluxContent() {
   const saved = Array.isArray(adeluxSiteContent.products) ? adeluxSiteContent.products : [];
   const overrides = new Map<number, any>(saved.filter((item: any) => item && Number.isInteger(Number(item.id))).map((item: any) => [Number(item.id), item]));
-  products = products.map(product => {
+  const known = [...baseProducts, ...kidsProducts];
+  const applyOverride = (product: Product): Product => {
     const item = overrides.get(product.id);
-    if (!item) return product;
+    if (!item) return { ...product };
     const updated: Product = { ...product };
     if (typeof item.name === 'string' && item.name.trim()) updated.name = item.name.trim().slice(0,100);
     if (typeof item.category === 'string' && item.category.trim()) updated.category = item.category.trim().slice(0,60);
@@ -120,7 +123,15 @@ function applyAdeluxContent() {
       updated.priceOverride = true;
     }
     return updated;
-  });
+  };
+  const knownIds = new Set(known.map(product => product.id));
+  const additions: Product[] = saved.filter((item: any) => item && Number.isInteger(Number(item.id)) && Number(item.id) > 0 && !knownIds.has(Number(item.id)) && typeof item.name === 'string' && typeof item.category === 'string' && typeof item.image === 'string' && /^https:\/\//i.test(item.image.trim()) && Number.isFinite(Number(item.price)) && Number(item.price) >= 0).map((item: any) => ({
+    id: Number(item.id), name: item.name.trim().slice(0,100), category: item.category.trim().slice(0,60),
+    price: Number(item.price), priceOverride: true, color: String(item.color || 'Made to order').slice(0,80),
+    image: item.image.trim(), note: String(item.note || '').slice(0,500)
+  }));
+  products = [...known.map(applyOverride), ...additions];
+  visibleCategories = [...new Set(['Shirts & Tops', 'Sportswear', 'Dresses', 'Native Monogramming', 'Kids', ...additions.map(product => product.category)])];
 }
 async function loadAdeluxSiteContent() {
   try {
@@ -788,7 +799,7 @@ async function loadKidsCollection() {
         note: 'ADELUX kids wear collection. Contact us for sizes, colours and pricing.'
       } as Product;
     });
-    products = [...products.filter(product => product.category !== 'Kids'), ...kids];
+    kidsProducts = kids;
     applyAdeluxContent();
     render();
   } catch (error) {
