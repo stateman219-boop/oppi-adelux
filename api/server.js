@@ -1,7 +1,7 @@
 import express from "express";
 import cors from "cors";
 import pg from "pg";
-import { randomBytes } from "node:crypto";
+import { randomBytes, createHmac, timingSafeEqual } from "node:crypto";
 const { Pool } = pg;
 const pool = process.env.DATABASE_URL ? new Pool({ connectionString: process.env.DATABASE_URL, ssl: process.env.DATABASE_SSL === "false" ? false : { rejectUnauthorized: false } }) : null;
 let schemaReady;
@@ -23,11 +23,20 @@ app.use(cors({
     if (!origin || allowedOrigins.has(origin)) return callback(null, true);
     return callback(new Error("Origin not allowed."));
   },
-  methods: ["GET", "POST", "PATCH"],
+  credentials: true,
+  methods: ["GET", "POST", "PUT", "PATCH"],
   allowedHeaders: ["Content-Type", "x-order-admin-token"]
 }));
 
 const secret = process.env.PAYSTACK_SECRET_KEY;
+const adminEmail = String(process.env.ADMIN_EMAIL || "oppigraphix60@yahoo.com").trim().toLowerCase();
+const adminPassword = String(process.env.ADMIN_PASSWORD || "");
+const sessionSecret = String(process.env.ADMIN_SESSION_SECRET || "");
+const safeEqual = (a,b) => { const x=Buffer.from(String(a)); const y=Buffer.from(String(b)); return x.length===y.length && timingSafeEqual(x,y); };
+const signSession = payload => { const encoded=Buffer.from(JSON.stringify(payload)).toString("base64url"); const sig=createHmac("sha256",sessionSecret).update(encoded).digest("base64url"); return encoded+"."+sig; };
+const readCookie = (req,name) => { const entry=String(req.headers.cookie||"").split(";").map(v=>v.trim()).find(v=>v.startsWith(name+"=")); return entry?decodeURIComponent(entry.slice(name.length+1)):""; };
+function requireOwner(req,res,next) { if(!adminPassword||!sessionSecret) return res.status(503).json({error:"Admin login is not configured in Render."}); const parts=readCookie(req,"oppi_admin_session").split("."); const encoded=parts[0], signature=parts[1]; if(!encoded||!signature) return res.status(401).json({error:"Please sign in again."}); const expected=createHmac("sha256",sessionSecret).update(encoded).digest("base64url"); if(!safeEqual(signature,expected)) return res.status(401).json({error:"Session expired."}); try { const session=JSON.parse(Buffer.from(encoded,"base64url").toString("utf8")); if(session.email!==adminEmail||session.exp<Date.now()) return res.status(401).json({error:"Session expired."}); req.ownerEmail=session.email; next(); } catch { return res.status(401).json({error:"Invalid session."}); } }
+
 const currency = "NGN";
 
 // The server is the source of truth for every product price (integer kobo).
@@ -50,6 +59,14 @@ const catalog = {
 };
 
 app.get("/health", (_req, res) => res.json({ ok: true }));
+app.post("/api/admin/login",(req,res)=>{ if(!adminPassword||!sessionSecret) return res.status(503).json({error:"Admin login is not configured yet."}); const email=String(req.body?.email||"").trim().toLowerCase(); const password=String(req.body?.password||""); if(!safeEqual(email,adminEmail)||!safeEqual(password,adminPassword)) return res.status(401).json({error:"Email or password is incorrect."}); const token=signSession({email:adminEmail,exp:Date.now()+28800000}); res.setHeader("Set-Cookie","oppi_admin_session="+encodeURIComponent(token)+"; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=28800"); res.json({ok:true,email:adminEmail}); });
+app.get("/api/admin/session",requireOwner,(req,res)=>res.json({authenticated:true,email:req.ownerEmail}));
+app.post("/api/admin/logout",(_req,res)=>{res.setHeader("Set-Cookie","oppi_admin_session=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0");res.json({ok:true});});
+let contentSchemaReady;
+async function ensureContentSchema(){if(!pool) throw new Error("Database is not configured."); if(!contentSchemaReady) contentSchemaReady=pool.query("CREATE TABLE IF NOT EXISTS site_content (brand VARCHAR(20) PRIMARY KEY CHECK (brand IN ('oppi','adelux')), content JSONB NOT NULL DEFAULT '{}'::jsonb, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())"); await contentSchemaReady;}
+app.get("/api/site-content/:brand",async(req,res)=>{const brand=String(req.params.brand||"").toLowerCase();if(!["oppi","adelux"].includes(brand))return res.status(404).json({error:"Unknown website."});try{await ensureContentSchema();const result=await pool.query("SELECT content FROM site_content WHERE brand=$1",[brand]);res.setHeader("Cache-Control","no-store");res.json({brand,content:result.rows[0]?.content||{}});}catch(error){res.status(503).json({error:error.message||"Content unavailable."});}});
+app.put("/api/admin/site-content/:brand",requireOwner,async(req,res)=>{const brand=String(req.params.brand||"").toLowerCase();if(!["oppi","adelux"].includes(brand))return res.status(404).json({error:"Unknown website."});const content=req.body?.content;if(!content||typeof content!=="object"||Array.isArray(content)||Buffer.byteLength(JSON.stringify(content),"utf8")>500000)return res.status(400).json({error:"Invalid content object or size."});try{await ensureContentSchema();await pool.query("INSERT INTO site_content (brand,content,updated_at) VALUES ($1,$2,NOW()) ON CONFLICT (brand) DO UPDATE SET content=EXCLUDED.content,updated_at=NOW()",[brand,JSON.stringify(content)]);res.json({ok:true,brand,updatedAt:new Date().toISOString()});}catch(error){res.status(503).json({error:error.message||"Could not save content."});}});
+
 
 app.post("/api/payments/initialize", async (req, res) => {
   if (!secret) return res.status(503).json({ error: "Payments are not configured yet." });
